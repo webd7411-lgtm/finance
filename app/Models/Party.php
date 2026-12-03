@@ -77,10 +77,10 @@ class Party extends Model
 
         if ($this->type === 'customer' || $this->type === 'staff') {
             foreach ($transactions as $tx) {
-                if ($tx->type === 'payment_in') {
-                    $balance -= (float) $tx->amount;
-                } else {
+                if ($tx->type === 'payment_out') {
                     $balance += (float) $tx->amount;
+                } else {
+                    $balance -= (float) $tx->amount;
                 }
             }
             foreach ($shiftPayments as $sp) {

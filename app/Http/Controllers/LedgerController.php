@@ -93,10 +93,10 @@ class LedgerController extends Controller
 
                 foreach ($priorTransactions as $tx) {
                     if ($p->type === 'customer' || $p->type === 'staff') {
-                        if ($tx->type === 'payment_in') {
-                            $pOpening -= (float) $tx->amount;
-                        } else {
+                        if ($tx->type === 'payment_out') {
                             $pOpening += (float) $tx->amount;
+                        } else {
+                            $pOpening -= (float) $tx->amount;
                         }
                     } else {
                         if ($tx->type === 'payment_out' || $tx->type === 'purchase_return') {
@@ -171,14 +171,14 @@ class LedgerController extends Controller
                     $credit = 0.00;
 
                     if ($p->type === 'customer' || $p->type === 'staff') {
-                        if ($type === 'payment_in') {
-                            $credit = $amount;
-                            $pRunning -= $credit;
-                            $pTotalCredit += $credit;
-                        } else {
+                        if ($type === 'payment_out') {
                             $debit = $amount;
                             $pRunning += $debit;
                             $pTotalDebit += $debit;
+                        } else {
+                            $credit = $amount;
+                            $pRunning -= $credit;
+                            $pTotalCredit += $credit;
                         }
                     } else {
                         if ($type === 'payment_out' || $type === 'purchase_return') {

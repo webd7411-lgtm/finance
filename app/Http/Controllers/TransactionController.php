@@ -237,8 +237,12 @@ class TransactionController extends Controller
                     // Receipt reduces customer receivable
                     $party->current_balance -= $amount;
                 } elseif ($validated['type'] === 'purchase_bill') {
-                    // Credit purchase increases supplier payable (we owe more)
-                    $party->current_balance += $amount;
+                    // For supplier/trader increases payable; for customer/staff credits their ledger (e.g. staff salary)
+                    if ($party->type === 'customer' || $party->type === 'staff') {
+                        $party->current_balance -= $amount;
+                    } else {
+                        $party->current_balance += $amount;
+                    }
                 } elseif ($validated['type'] === 'purchase_return') {
                     // Purchase return reduces supplier payable (we owe less, minus from ledger)
                     $party->current_balance -= $amount;
@@ -462,7 +466,11 @@ class TransactionController extends Controller
                 if ($transaction->type === 'payment_in') {
                     $party->current_balance += $transaction->amount;
                 } elseif ($transaction->type === 'purchase_bill') {
-                    $party->current_balance -= $transaction->amount;
+                    if ($party->type === 'customer' || $party->type === 'staff') {
+                        $party->current_balance += $transaction->amount;
+                    } else {
+                        $party->current_balance -= $transaction->amount;
+                    }
                 } elseif ($transaction->type === 'purchase_return') {
                     // Reverting a return adds the amount back to supplier payable
                     $party->current_balance += $transaction->amount;
