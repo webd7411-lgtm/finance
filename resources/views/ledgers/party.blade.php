@@ -492,17 +492,17 @@
                 <div class="p-3 bg-primary text-white rounded-3 shadow-sm h-100">
                     <span class="text-white-50 small fw-semibold d-block mb-1 kpi-title">Net Ending Balance</span>
                     <h5 class="fw-bold font-monospace text-white m-0 kpi-amount">Rs. {{ number_format(abs($closingBalance), 2) }}</h5>
-                    <small class="text-white-50" style="font-size: 0.7rem;">
+                    <span class="d-inline-block mt-1 px-2 py-0.5 rounded-2 bg-white text-dark fw-bold shadow-xs" style="font-size: 0.82rem;">
                         @if($party)
                             @if($party->type === 'customer' || $party->type === 'staff')
-                                {{ $closingBalance > 0 ? 'Receivable (Dr)' : ($closingBalance < 0 ? 'Advance / Credit (Cr)' : 'Settled / Zero') }}
+                                {{ $closingBalance > 0 ? 'Receivable (Dr)' : ($closingBalance < 0 ? '(-) Advance / Credit (Cr)' : 'Settled / Zero') }}
                             @else
-                                {{ $closingBalance > 0 ? 'Payable to Supplier' : ($closingBalance < 0 ? 'Debit Balance (Overpaid)' : 'Settled / Zero') }}
+                                {{ $closingBalance > 0 ? 'Payable to Supplier' : ($closingBalance < 0 ? '(-) Debit Balance (Overpaid)' : 'Settled / Zero') }}
                             @endif
                         @else
-                            {{ $closingBalance > 0 ? 'Net Payable Balance' : ($closingBalance < 0 ? 'Net Receivable Balance' : 'Settled / Zero') }}
+                            {{ $closingBalance > 0 ? 'Net Payable Balance' : ($closingBalance < 0 ? '(-) Net Receivable Balance' : 'Settled / Zero') }}
                         @endif
-                    </small>
+                    </span>
                 </div>
             </div>
         </div>
