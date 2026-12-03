@@ -171,14 +171,14 @@ class LedgerController extends Controller
                     $credit = 0.00;
 
                     if ($p->type === 'customer' || $p->type === 'staff') {
-                        if ($type === 'payment_out') {
-                            $debit = $amount;
-                            $pRunning += $debit;
-                            $pTotalDebit += $debit;
-                        } else {
+                        if ($type === 'payment_in') {
                             $credit = $amount;
                             $pRunning -= $credit;
                             $pTotalCredit += $credit;
+                        } else {
+                            $debit = $amount;
+                            $pRunning += $debit;
+                            $pTotalDebit += $debit;
                         }
                     } else {
                         if ($type === 'payment_out' || $type === 'purchase_return') {
