@@ -624,6 +624,7 @@ class ReportController extends Controller
 
         $grossSales = (float) $shifts->sum('total_sale');
         $salesReturns = (float) $shifts->sum('returns_amount');
+        $totalShiftVariance = (float) $shifts->sum('difference');
         $netSales = max(0, $grossSales - $salesReturns);
         $totalShiftInvoices = (int) $shifts->sum('total_invoices');
         $shiftExpensesTotal = (float) $shifts->sum('expenses_amount');
@@ -896,6 +897,7 @@ class ReportController extends Controller
             'toDate',
             'grossSales',
             'salesReturns',
+            'totalShiftVariance',
             'netSales',
             'totalShiftInvoices',
             'shiftCashIn',

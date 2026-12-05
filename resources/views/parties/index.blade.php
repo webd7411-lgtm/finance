@@ -10,9 +10,11 @@
 @endsection
 
 @section('page_actions')
-    <button type="button" class="btn btn-primary btn-sm rounded-3 fw-semibold px-3 shadow-sm text-nowrap w-100 w-sm-auto" data-bs-toggle="modal" data-bs-target="#createPartyModal">
-        <i class="bi bi-person-plus-fill me-1"></i> Add New Party
-    </button>
+    @if(!$isDeletedView)
+        <button type="button" class="btn btn-primary btn-sm rounded-3 fw-semibold px-3 shadow-sm text-nowrap w-100 w-sm-auto" data-bs-toggle="modal" data-bs-target="#createPartyModal">
+            <i class="bi bi-person-plus-fill me-1"></i> Add New Party
+        </button>
+    @endif
 @endsection
 
 @push('styles')
@@ -36,6 +38,20 @@
 @endpush
 
 @section('content')
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {{ !$isDeletedView ? 'active' : '' }}" href="{{ route('parties.index') }}">
+            Active Parties <span class="badge bg-secondary ms-1">{{ $totalParties }}</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {{ $isDeletedView ? 'active' : '' }}" href="{{ route('parties.index', ['view' => 'deleted']) }}">
+            Deleted Parties <span class="badge bg-danger ms-1">{{ $deletedCount }}</span>
+        </a>
+    </li>
+</ul>
+
+@unless($isDeletedView)
 <!-- Quick Filter Summary Cards -->
 <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-5 g-2 mb-3">
     <div class="col">
@@ -69,6 +85,7 @@
         </a>
     </div>
 </div>
+@endunless
 
 <!-- Search & Data Card -->
 <div class="card-custom overflow-hidden">
@@ -87,24 +104,24 @@
                 </span>
             @endif
             @if(request('type') || request('mode') || request('search') || request('sort'))
-                <a href="{{ route('parties.index') }}" class="text-muted small text-decoration-none" title="Reset all filters"><i class="bi bi-x-circle"></i> Clear All</a>
+                <a href="{{ route('parties.index', $isDeletedView ? ['view' => 'deleted'] : []) }}" class="text-muted small text-decoration-none" title="Reset all filters"><i class="bi bi-x-circle"></i> Clear All</a>
             @endif
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-wrap w-100 w-md-auto justify-content-between justify-content-md-end">
             <!-- Dealing Mode Filter Pills (Credit / Cash) -->
             <div class="btn-group btn-group-sm p-0.5 rounded-pill bg-light border" role="group" aria-label="Filter by dealing mode">
-                <a href="{{ route('parties.index', array_filter(['type' => request('type'), 'sort' => request('sort'), 'search' => request('search')])) }}" 
+                <a href="{{ route('parties.index', array_filter(['view' => request('view'), 'type' => request('type'), 'sort' => request('sort'), 'search' => request('search')])) }}"
                    class="btn btn-sm py-1 px-2.5 rounded-pill {{ !request('mode') ? 'btn-dark text-white fw-bold shadow-xs' : 'btn-light text-secondary border-0' }}" 
                    style="font-size: 0.73rem;">
                     All Modes <span class="badge bg-dark-subtle text-dark ms-1">{{ $totalParties }}</span>
                 </a>
-                <a href="{{ route('parties.index', array_filter(['type' => request('type'), 'mode' => 'credit', 'sort' => request('sort'), 'search' => request('search')])) }}" 
+                <a href="{{ route('parties.index', array_filter(['view' => request('view'), 'type' => request('type'), 'mode' => 'credit', 'sort' => request('sort'), 'search' => request('search')])) }}"
                    class="btn btn-sm py-1 px-2.5 rounded-pill {{ request('mode') === 'credit' ? 'btn-primary text-white fw-bold shadow-xs' : 'btn-light text-secondary border-0' }}" 
                    style="font-size: 0.73rem;">
                     <i class="bi bi-credit-card me-1"></i>Credit <span class="badge bg-primary-subtle text-primary ms-1">{{ $totalCredit }}</span>
                 </a>
-                <a href="{{ route('parties.index', array_filter(['type' => request('type'), 'mode' => 'cash', 'sort' => request('sort'), 'search' => request('search')])) }}" 
+                <a href="{{ route('parties.index', array_filter(['view' => request('view'), 'type' => request('type'), 'mode' => 'cash', 'sort' => request('sort'), 'search' => request('search')])) }}"
                    class="btn btn-sm py-1 px-2.5 rounded-pill {{ request('mode') === 'cash' ? 'btn-success text-white fw-bold shadow-xs' : 'btn-light text-secondary border-0' }}" 
                    style="font-size: 0.73rem;">
                     <i class="bi bi-cash-stack me-1"></i>Cash <span class="badge bg-success-subtle text-success ms-1">{{ $totalCash }}</span>
@@ -113,6 +130,9 @@
 
             <!-- Search Form -->
             <form method="GET" action="{{ route('parties.index') }}" class="d-flex gap-2 flex-grow-1 flex-md-grow-0" style="min-width: 200px; max-width: 320px;">
+                @if($isDeletedView)
+                    <input type="hidden" name="view" value="deleted">
+                @endif
                 @if(request('type'))
                     <input type="hidden" name="type" value="{{ request('type') }}">
                 @endif
@@ -126,7 +146,7 @@
                     <input type="text" name="search" class="form-control" placeholder="Search name or phone..." value="{{ request('search') }}">
                     <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
                     @if(request('search'))
-                        <a href="{{ route('parties.index', array_filter(['type' => request('type'), 'mode' => request('mode'), 'sort' => request('sort')])) }}" class="btn btn-outline-secondary" title="Clear Search"><i class="bi bi-x"></i></a>
+                        <a href="{{ route('parties.index', array_filter(['view' => request('view'), 'type' => request('type'), 'mode' => request('mode'), 'sort' => request('sort')])) }}" class="btn btn-outline-secondary" title="Clear Search"><i class="bi bi-x"></i></a>
                     @endif
                 </div>
             </form>
@@ -157,6 +177,9 @@
                     <th>Address / Location</th>
                     <th class="text-end">Opening Balance</th>
                     <th class="text-end">Current Balance</th>
+                    @if($isDeletedView)
+                        <th>Deleted At</th>
+                    @endif
                     <th class="text-end" style="width: 150px;">Actions</th>
                 </tr>
             </thead>
@@ -187,35 +210,44 @@
                         <td class="text-end font-monospace fw-bold {{ $party->current_balance < 0 ? 'text-danger' : 'text-dark' }}">
                             Rs. {{ number_format($party->current_balance, 2) }}
                         </td>
+                        @if($isDeletedView)
+                            <td class="text-muted small">{{ $party->deleted_at?->format('d M Y, h:i A') }}</td>
+                        @endif
                         <td class="text-end">
                             <div class="btn-group btn-group-sm">
-                                <a href="{{ route('ledgers.party', ['party_id' => $party->id]) }}" class="btn btn-outline-info btn-sm py-1 px-2" title="View Ledger">
+                                <a href="{{ route('ledgers.party', ['party_id' => $party->id, 'from_date' => $party->created_at->toDateString(), 'to_date' => today()->toDateString()]) }}" class="btn btn-outline-info btn-sm py-1 px-2" title="View Ledger">
                                     <i class="bi bi-journal-text"></i>
                                 </a>
-                                <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#editPartyModal{{ $party->id }}" title="Edit Party">
-                                    <i class="bi bi-pencil"></i>
-                                </button>
-                                @if(abs($party->current_balance) > 0.001)
-                                    <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 disabled" title="Cannot delete: active balance of Rs. {{ number_format($party->current_balance, 2) }}. Clear to Rs. 0.00 first.">
-                                        <i class="bi bi-trash opacity-50"></i>
+                                @unless($isDeletedView)
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" data-bs-toggle="modal" data-bs-target="#editPartyModal{{ $party->id }}" title="Edit Party">
+                                        <i class="bi bi-pencil"></i>
                                     </button>
-                                @else
-                                    <form action="{{ route('parties.destroy', $party->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this party?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" title="Delete Party">
-                                            <i class="bi bi-trash"></i>
+                                    @if(abs($party->current_balance) > 0.001)
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 disabled" title="Cannot delete: active balance of Rs. {{ number_format($party->current_balance, 2) }}. Clear to Rs. 0.00 first.">
+                                            <i class="bi bi-trash opacity-50"></i>
                                         </button>
-                                    </form>
-                                @endif
+                                    @else
+                                        <form action="{{ route('parties.destroy', $party->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this party?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" title="Delete Party">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endunless
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center py-5 text-muted small">
+                        <td colspan="{{ $isDeletedView ? 10 : 9 }}" class="text-center py-5 text-muted small">
                             <i class="bi bi-person-x fs-3 d-block text-secondary opacity-50 mb-2"></i>
-                            No parties found. Click <strong>"Add New Party"</strong> to register suppliers, traders, staff, or customers.
+                            @if($isDeletedView)
+                                No deleted parties found.
+                            @else
+                                No parties found. Click <strong>"Add New Party"</strong> to register suppliers, traders, staff, or customers.
+                            @endif
                         </td>
                     </tr>
                 @endforelse
@@ -270,34 +302,43 @@
                             </span>
                         </div>
                     </div>
+                    @if($isDeletedView)
+                        <div class="text-muted small mb-2">Deleted {{ $party->deleted_at?->format('d M Y, h:i A') }}</div>
+                    @endif
 
                     <!-- Actions Row -->
                     <div class="d-flex align-items-center gap-1.5 pt-1">
-                        <a href="{{ route('ledgers.party', ['party_id' => $party->id]) }}" class="btn btn-outline-info btn-sm flex-fill py-1.5 px-2 rounded-2 fw-semibold" style="font-size: 0.76rem;">
+                        <a href="{{ route('ledgers.party', ['party_id' => $party->id, 'from_date' => $party->created_at->toDateString(), 'to_date' => today()->toDateString()]) }}" class="btn btn-outline-info btn-sm flex-fill py-1.5 px-2 rounded-2 fw-semibold" style="font-size: 0.76rem;">
                             <i class="bi bi-journal-text me-1"></i> Ledger
                         </a>
-                        <button type="button" class="btn btn-outline-primary btn-sm flex-fill py-1.5 px-2 rounded-2 fw-semibold" style="font-size: 0.76rem;" data-bs-toggle="modal" data-bs-target="#editPartyModal{{ $party->id }}">
-                            <i class="bi bi-pencil me-1"></i> Edit
-                        </button>
-                        @if(abs($party->current_balance) > 0.001)
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-1.5 px-2.5 rounded-2 disabled" style="font-size: 0.76rem;" title="Active balance Rs. {{ number_format($party->current_balance, 2) }}. Cannot delete.">
-                                <i class="bi bi-trash opacity-50"></i>
+                        @unless($isDeletedView)
+                            <button type="button" class="btn btn-outline-primary btn-sm flex-fill py-1.5 px-2 rounded-2 fw-semibold" style="font-size: 0.76rem;" data-bs-toggle="modal" data-bs-target="#editPartyModal{{ $party->id }}">
+                                <i class="bi bi-pencil me-1"></i> Edit
                             </button>
-                        @else
-                            <form action="{{ route('parties.destroy', $party->id) }}" method="POST" class="flex-shrink-0 m-0" onsubmit="return confirm('Are you sure you want to delete this party?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm py-1.5 px-2.5 rounded-2" style="font-size: 0.76rem;" title="Delete Party">
-                                    <i class="bi bi-trash"></i>
+                            @if(abs($party->current_balance) > 0.001)
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-1.5 px-2.5 rounded-2 disabled" style="font-size: 0.76rem;" title="Active balance Rs. {{ number_format($party->current_balance, 2) }}. Cannot delete.">
+                                    <i class="bi bi-trash opacity-50"></i>
                                 </button>
-                            </form>
-                        @endif
+                            @else
+                                <form action="{{ route('parties.destroy', $party->id) }}" method="POST" class="flex-shrink-0 m-0" onsubmit="return confirm('Are you sure you want to delete this party?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-1.5 px-2.5 rounded-2" style="font-size: 0.76rem;" title="Delete Party">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            @endif
+                        @endunless
                     </div>
                 </div>
             @empty
                 <div class="text-center py-4 text-muted small">
                     <i class="bi bi-person-x fs-3 d-block text-secondary opacity-50 mb-2"></i>
-                    No parties found. Click <strong>"Add New Party"</strong> to register suppliers, traders, staff, or customers.
+                    @if($isDeletedView)
+                        No deleted parties found.
+                    @else
+                        No parties found. Click <strong>"Add New Party"</strong> to register suppliers, traders, staff, or customers.
+                    @endif
                 </div>
             @endforelse
         </div>
@@ -311,7 +352,7 @@
 </div>
 
 <!-- Edit Party Modals (Rendered outside loop container to prevent duplicate IDs) -->
-@foreach($parties as $party)
+@foreach($isDeletedView ? [] : $parties as $party)
     <div class="modal fade" id="editPartyModal{{ $party->id }}" tabindex="-1" aria-labelledby="editPartyModalLabel{{ $party->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow text-start">

@@ -979,8 +979,8 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-secondary">Bill Date <span class="text-danger">*</span></label>
-                        <input type="date" name="date" class="form-control form-control-sm py-2" value="{{ date('Y-m-d') }}" min="{{ now()->subDay()->toDateString() }}" max="{{ now()->toDateString() }}" required>
-                        <small class="text-muted" style="font-size: 0.68rem;">Today or Yesterday only</small>
+                        <input type="date" name="date" class="form-control form-control-sm py-2" value="{{ date('Y-m-d') }}" min="{{ now()->subMonth()->toDateString() }}" max="{{ now()->toDateString() }}" required>
+                        <small class="text-muted" style="font-size: 0.68rem;">Select a date within the last month.</small>
                     </div>
 
                     <div class="mb-3">

@@ -11,9 +11,12 @@ class PartyController extends Controller
 {
     public function index(Request $request)
     {
-        Party::syncAllBalances();
+        $isDeletedView = $request->input('view') === 'deleted';
+        if (!$isDeletedView) {
+            Party::syncAllBalances();
+        }
 
-        $query = Party::query();
+        $query = $isDeletedView ? Party::onlyTrashed() : Party::query();
 
         if ($request->filled('type')) {
             $query->where('type', $request->type);
@@ -56,9 +59,12 @@ class PartyController extends Controller
         $totalCustomers = Party::where('type', 'customer')->count();
         $totalCredit = Party::where('is_credit', true)->count();
         $totalCash = Party::where('is_cash', true)->count();
+        $deletedCount = Party::onlyTrashed()->count();
 
         return view('parties.index', compact(
             'parties',
+            'isDeletedView',
+            'deletedCount',
             'totalParties',
             'totalSuppliers',
             'totalTraders',

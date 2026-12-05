@@ -145,11 +145,14 @@ class TransactionController extends Controller
             $request->merge(['amount' => is_string($val) ? str_replace(',', '', $val) : $val]);
         }
 
-        $yesterday = now()->subDay()->toDateString();
+        $isPurchaseBill = $request->input('type') === 'purchase_bill';
+        $minimumDate = $isPurchaseBill
+            ? now()->subMonth()->toDateString()
+            : now()->subDay()->toDateString();
         $today = now()->toDateString();
 
         $validated = $request->validate([
-            'date' => ['required', 'date', "after_or_equal:{$yesterday}", "before_or_equal:{$today}"],
+            'date' => ['required', 'date', "after_or_equal:{$minimumDate}", "before_or_equal:{$today}"],
             'type' => ['required', Rule::in(['payment_in', 'payment_out', 'purchase_bill', 'purchase_return'])],
             'account_id' => [Rule::requiredIf(fn() => !in_array($request->type, ['purchase_bill', 'purchase_return'])), 'nullable', 'exists:accounts,id'],
             'amount' => ['required', 'numeric', 'min:0.01'],
@@ -165,7 +168,9 @@ class TransactionController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'original_transaction_id' => ['nullable', 'exists:transactions,id'],
         ], [
-            'date.after_or_equal' => 'Date cannot be earlier than yesterday.',
+            'date.after_or_equal' => $isPurchaseBill
+                ? 'Purchase bill date cannot be earlier than one month ago.'
+                : 'Date cannot be earlier than yesterday.',
             'date.before_or_equal' => 'Date cannot be in the future.',
             'party_id.required' => 'Please select a party for this transaction.',
             'party_id.exists' => 'The selected party is invalid.',
@@ -244,8 +249,12 @@ class TransactionController extends Controller
                         $party->current_balance += $amount;
                     }
                 } elseif ($validated['type'] === 'purchase_return') {
-                    // Purchase return reduces supplier payable (we owe less, minus from ledger)
-                    $party->current_balance -= $amount;
+                    if ($party->type === 'staff') {
+                        $party->current_balance += $amount;
+                    } else {
+                        // Purchase return reduces supplier payable.
+                        $party->current_balance -= $amount;
+                    }
                 } else {
                     // Payment Out: for suppliers reduces payable; for staff advance adds to their balance
                     if ($party->type === 'staff') {
@@ -290,7 +299,9 @@ class TransactionController extends Controller
         $msg = match($validated['type']) {
             'payment_in' => 'Payment In recorded and account balance credited successfully.',
             'purchase_bill' => 'Purchase Bill recorded and supplier ledger credited successfully.',
-            'purchase_return' => 'Purchase Return recorded and supplier ledger deducted successfully.',
+            'purchase_return' => Party::find($validated['party_id'])?->type === 'staff'
+                ? 'Purchase Return recorded and staff salary deduction applied successfully.'
+                : 'Purchase Return recorded and supplier ledger deducted successfully.',
             default => $isExpense 
                 ? 'Expense recorded and account balance debited successfully.' 
                 : 'Payment Out recorded and account balance debited successfully.',
@@ -472,8 +483,12 @@ class TransactionController extends Controller
                         $party->current_balance -= $transaction->amount;
                     }
                 } elseif ($transaction->type === 'purchase_return') {
-                    // Reverting a return adds the amount back to supplier payable
-                    $party->current_balance += $transaction->amount;
+                    if ($party->type === 'staff') {
+                        $party->current_balance -= $transaction->amount;
+                    } else {
+                        // Reverting a return restores supplier payable.
+                        $party->current_balance += $transaction->amount;
+                    }
                 } else {
                     if ($party->type === 'staff') {
                         $party->current_balance -= $transaction->amount;

@@ -271,10 +271,14 @@
                         <span>Total Counter Sales (Net):</span>
                         <strong class="font-monospace">Rs. {{ number_format($netSales, 2) }}</strong>
                     </div>
-                    @if($salesReturns > 0)
+                    @if($salesReturns > 0 || $totalShiftVariance != 0)
                         <div class="d-flex justify-content-between py-0.5 text-muted" style="font-size: 7.8pt;">
                             <span class="ps-2">&bull; Gross Sales: Rs. {{ number_format($grossSales, 2) }}</span>
                             <span class="font-monospace">Returns: -Rs. {{ number_format($salesReturns, 2) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-0.5 text-muted" style="font-size: 7.8pt;">
+                            <span class="ps-2">&bull; Shift Variance (already included in total collections):</span>
+                            <span class="font-monospace">{{ $totalShiftVariance >= 0 ? '+' : '-' }} Rs. {{ number_format(abs($totalShiftVariance), 2) }}</span>
                         </div>
                     @endif
                     <div class="d-flex justify-content-between py-1 border-bottom border-light-subtle">

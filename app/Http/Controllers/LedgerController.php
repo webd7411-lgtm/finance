@@ -62,7 +62,7 @@ class LedgerController extends Controller
         } else {
             $ledgerScope = 'single';
             if (!$party && $request->filled('party_id') && is_numeric($partyIdParam)) {
-                $party = Party::find($partyIdParam);
+                $party = Party::withTrashed()->find($partyIdParam);
             }
             $selectedParties = $party ? collect([$party]) : collect();
             $statementTitle = $party ? $party->name : 'Select Party';
@@ -93,7 +93,7 @@ class LedgerController extends Controller
 
                 foreach ($priorTransactions as $tx) {
                     if ($p->type === 'customer' || $p->type === 'staff') {
-                        if ($tx->type === 'payment_out') {
+                        if ($tx->type === 'payment_out' || ($p->type === 'staff' && $tx->type === 'purchase_return')) {
                             $pOpening += (float) $tx->amount;
                         } else {
                             $pOpening -= (float) $tx->amount;
@@ -171,7 +171,7 @@ class LedgerController extends Controller
                     $credit = 0.00;
 
                     if ($p->type === 'customer' || $p->type === 'staff') {
-                        if ($type === 'payment_out') {
+                        if ($type === 'payment_out' || ($p->type === 'staff' && $type === 'purchase_return')) {
                             $debit = $amount;
                             $pRunning += $debit;
                             $pTotalDebit += $debit;

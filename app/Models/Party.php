@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Party extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -77,7 +78,7 @@ class Party extends Model
 
         if ($this->type === 'customer' || $this->type === 'staff') {
             foreach ($transactions as $tx) {
-                if ($tx->type === 'payment_out') {
+                if ($tx->type === 'payment_out' || ($this->type === 'staff' && $tx->type === 'purchase_return')) {
                     $balance += (float) $tx->amount;
                 } else {
                     $balance -= (float) $tx->amount;

@@ -25,7 +25,7 @@ class ShiftClosingPartyPayment extends Model
 
     public function party()
     {
-        return $this->belongsTo(Party::class);
+        return $this->belongsTo(Party::class)->withTrashed();
     }
 
     public function expenseCategory()

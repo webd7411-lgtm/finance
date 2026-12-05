@@ -409,4 +409,61 @@ class PartyDealingModeTest extends TestCase
         $response->assertSee('Party Two Customer');
         $response->assertSee('Party-Wise Statements (2 Parties)');
     }
+
+    public function test_deleted_parties_are_archived_with_their_full_zero_balance_ledger(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::create([
+            'name' => 'Archive Test Cash',
+            'type' => 'cash',
+            'opening_balance' => 0,
+            'current_balance' => 0,
+        ]);
+        $party = Party::create([
+            'name' => 'Archived Supplier',
+            'type' => 'supplier',
+            'is_credit' => true,
+            'is_cash' => false,
+            'opening_balance' => 0,
+            'current_balance' => 0,
+        ]);
+
+        Transaction::create([
+            'date' => now()->toDateString(),
+            'type' => 'payment_in',
+            'party_id' => $party->id,
+            'account_id' => $account->id,
+            'amount' => 100,
+            'created_by' => $user->id,
+        ]);
+        Transaction::create([
+            'date' => now()->toDateString(),
+            'type' => 'payment_out',
+            'party_id' => $party->id,
+            'account_id' => $account->id,
+            'amount' => 100,
+            'created_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('parties.destroy', $party))
+            ->assertRedirect(route('parties.index'));
+
+        $this->assertSoftDeleted('parties', ['id' => $party->id]);
+
+        $archiveResponse = $this->get(route('parties.index', ['view' => 'deleted']));
+        $archiveResponse->assertOk();
+        $archiveResponse->assertSee('Archived Supplier');
+        $archiveResponse->assertViewHas('isDeletedView', true);
+
+        $ledgerResponse = $this->get(route('ledgers.party', [
+            'party_id' => $party->id,
+            'from_date' => now()->toDateString(),
+            'to_date' => now()->toDateString(),
+        ]));
+        $ledgerResponse->assertOk();
+        $this->assertTrue($ledgerResponse->viewData('party')->trashed());
+        $this->assertCount(2, $ledgerResponse->viewData('transactions'));
+        $this->assertEquals(0, $ledgerResponse->viewData('closingBalance'));
+    }
 }
